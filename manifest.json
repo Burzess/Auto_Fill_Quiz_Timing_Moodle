@@ -1,0 +1,13 @@
+{
+     "manifest_version": 3,
+     "name": "Moodle Quiz Timing Filler",
+     "version": "1.1",
+     "description": "Otomatis isi timing quiz Moodle untuk Kelas X, XI, dan XII.",
+     "permissions": [
+          "activeTab",
+          "scripting"
+     ],
+     "action": {
+          "default_popup": "popup.html"
+     }
+}
