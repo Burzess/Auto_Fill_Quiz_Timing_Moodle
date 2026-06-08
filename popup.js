@@ -13,38 +13,42 @@ document.addEventListener('DOMContentLoaded', function () {
           const sesiPts = sesiSelect.value;
           const jamMapel = jamSelect.value;
 
-          let startStr = "", endStr = "", limitStr = "";
+          let startStr = "", endStr = "", limitStr = "60"; // Default limit selalu 60 menit
 
-          if (sesiPts === '1') {
+          jamSelect.disabled = (sesiPts === 'remidi');
+
+          if (sesiPts === 'remidi') {
+               startStr = "00.00"; endStr = "23.59";
+          } else if (sesiPts === '1') {
                // === SESI 1 ===
                if (jamMapel === 'single') {
-                    startStr = "07.30"; endStr = "09.45"; limitStr = "120"; // 09.30 + 15m
+                    startStr = "07.30"; endStr = "09.45";
                } else if (jamMapel === '1') {
-                    startStr = "07.30"; endStr = "08.45"; limitStr = "60";  // 08.30 + 15m
+                    startStr = "07.30"; endStr = "08.45";
                } else {
-                    startStr = "08.30"; endStr = "09.45"; limitStr = "60";  // 09.30 + 15m
+                    startStr = "08.30"; endStr = "09.45";
                }
           } else if (sesiPts === '2') {
                // === SESI 2 ===
                if (jamMapel === 'single') {
-                    startStr = "09.45"; endStr = "12.00"; limitStr = "120"; // 11.45 + 15m
+                    startStr = "09.45"; endStr = "12.00";
                } else if (jamMapel === '1') {
-                    startStr = "09.45"; endStr = "11.00"; limitStr = "60";  // 10.45 + 15m
+                    startStr = "09.45"; endStr = "11.00";
                } else {
-                    startStr = "10.45"; endStr = "12.00"; limitStr = "60";  // 11.45 + 15m
+                    startStr = "10.45"; endStr = "12.00";
                }
           } else if (sesiPts === '3') {
                // === SESI 3 ===
                if (jamMapel === 'single') {
-                    startStr = "12.30"; endStr = "14.45"; limitStr = "120"; // 14.30 + 15m
+                    startStr = "12.30"; endStr = "14.45";
                } else if (jamMapel === '1') {
-                    startStr = "12.30"; endStr = "13.45"; limitStr = "60";  // 13.30 + 15m
+                    startStr = "12.30"; endStr = "13.45";
                } else {
-                    startStr = "13.30"; endStr = "14.45"; limitStr = "60";  // 14.30 + 15m
+                    startStr = "13.30"; endStr = "14.45";
                }
           }
 
-          infoText.textContent = `${startStr} - ${endStr} (${limitStr} mnt)`;
+          infoText.textContent = `${startStr} - ${endStr} (${limitStr} mnt limit)`;
      }
 
      sesiSelect.addEventListener('change', updateInfo);
@@ -79,33 +83,36 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      const monthVal = parseInt(monthStr);
      const dayVal = parseInt(dayStr);
 
-     // 1. Definisikan Waktu (Jam Mulai & Durasi)
-     let startHour, startMinute, durationMinutes;
-     const BUFFER_MINUTES = 15;
+     // 1. Definisikan Waktu (Jam Mulai, Blok Waktu Jadwal, & Waktu Pengerjaan)
+     let startHour, startMinute, blockMinutes;
+     const limitMinutes = 60; // WAKTU PENGERJAAN SELALU 1 JAM (60 MENIT)
+     let BUFFER_MINUTES = 15;
 
-     if (sesiPts === '1') {
+     if (sesiPts === 'remidi') {
+          startHour = 0; startMinute = 0; blockMinutes = 1439; BUFFER_MINUTES = 0;
+     } else if (sesiPts === '1') {
           if (jamMapel === 'single') {
-               startHour = 7; startMinute = 30; durationMinutes = 120;
+               startHour = 7; startMinute = 30; blockMinutes = 120;
           } else if (jamMapel === '1') {
-               startHour = 7; startMinute = 30; durationMinutes = 60;
+               startHour = 7; startMinute = 30; blockMinutes = 60;
           } else if (jamMapel === '2') {
-               startHour = 8; startMinute = 30; durationMinutes = 60;
+               startHour = 8; startMinute = 30; blockMinutes = 60;
           }
      } else if (sesiPts === '2') {
           if (jamMapel === 'single') {
-               startHour = 9; startMinute = 45; durationMinutes = 120;
+               startHour = 9; startMinute = 45; blockMinutes = 120;
           } else if (jamMapel === '1') {
-               startHour = 9; startMinute = 45; durationMinutes = 60;
+               startHour = 9; startMinute = 45; blockMinutes = 60;
           } else if (jamMapel === '2') {
-               startHour = 10; startMinute = 45; durationMinutes = 60;
+               startHour = 10; startMinute = 45; blockMinutes = 60;
           }
      } else if (sesiPts === '3') {
           if (jamMapel === 'single') {
-               startHour = 12; startMinute = 30; durationMinutes = 120;
+               startHour = 12; startMinute = 30; blockMinutes = 120;
           } else if (jamMapel === '1') {
-               startHour = 12; startMinute = 30; durationMinutes = 60;
+               startHour = 12; startMinute = 30; blockMinutes = 60;
           } else if (jamMapel === '2') {
-               startHour = 13; startMinute = 30; durationMinutes = 60;
+               startHour = 13; startMinute = 30; blockMinutes = 60;
           }
      }
 
@@ -130,7 +137,7 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      // --- PRE-FILL: NAME ---
      const nameInput = document.getElementById('id_name');
      if (nameInput) {
-          nameInput.value = "Soal Ujian";
+          nameInput.value = "Soal Quiz";
           nameInput.dispatchEvent(new Event('input', { bubbles: true }));
           nameInput.dispatchEvent(new Event('change', { bubbles: true }));
      }
@@ -143,9 +150,9 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      setSelect('id_timeopen_hour', startHour);
      setSelect('id_timeopen_minute', startMinute);
 
-     // --- B: TIME CLOSE ---
+     // --- B: TIME CLOSE (Menggunakan blok jadwal + buffer) ---
      let closeTime = new Date(yearVal, monthVal - 1, dayVal, startHour, startMinute);
-     closeTime.setMinutes(closeTime.getMinutes() + durationMinutes + BUFFER_MINUTES);
+     closeTime.setMinutes(closeTime.getMinutes() + blockMinutes + BUFFER_MINUTES);
 
      checkEnable('id_timeclose_enabled');
      setSelect('id_timeclose_day', closeTime.getDate());
@@ -154,11 +161,11 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      setSelect('id_timeclose_hour', closeTime.getHours());
      setSelect('id_timeclose_minute', closeTime.getMinutes());
 
-     // --- C: TIME LIMIT ---
+     // --- C: TIME LIMIT (Menggunakan batas pengerjaan murni 60 menit) ---
      checkEnable('id_timelimit_enabled');
      const limitNum = document.getElementById('id_timelimit_number');
      if (limitNum) {
-          limitNum.value = durationMinutes; // Disesuaikan dengan pilihan
+          limitNum.value = limitMinutes; // Diset permanen ke 60
           limitNum.dispatchEvent(new Event('input', { bubbles: true }));
           limitNum.dispatchEvent(new Event('change', { bubbles: true }));
      }
@@ -168,29 +175,44 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
           unitSelect.dispatchEvent(new Event('change', { bubbles: true }));
      }
 
-     // --- D: ATTEMPTS ALLOWED ---
-     setSelect('id_attempts', '1');
+     // --- D: GRADE ---
+     setSelect('id_attempts', '0'); // 0 for Unlimited
+
+     const gradePassInput = document.getElementById('id_gradepass');
+     if (gradePassInput) {
+          gradePassInput.value = '50';
+          gradePassInput.dispatchEvent(new Event('input', { bubbles: true }));
+          gradePassInput.dispatchEvent(new Event('change', { bubbles: true }));
+     }
 
      // --- E: LAYOUT - NEW PAGE ---
      setSelect('id_questionsperpage', '1');
 
      // --- F: REVIEW OPTIONS ---
-     // Uncheck all review options except "The attempt"
-     const reviewCheckboxes = [
-          'id_correctnessduring', 'id_maxmarksduring', 'id_marksduring',
-          'id_specificfeedbackduring', 'id_generalfeedbackduring', 'id_rightanswerduring',
-          'id_correctnessimmediately', 'id_maxmarksimmediately', 'id_marksimmediately',
-          'id_specificfeedbackimmediately', 'id_generalfeedbackimmediately', 'id_rightanswerimmediately',
-          'id_overallfeedbackimmediately', 'id_correctnessopen', 'id_maxmarksopen',
-          'id_marksopen', 'id_specificfeedbackopen', 'id_generalfeedbackopen',
-          'id_rightansweropen', 'id_overallfeedbackopen', 'id_correctnessclosed',
-          'id_maxmarksclosed', 'id_marksclosed', 'id_specificfeedbackclosed',
-          'id_generalfeedbackclosed', 'id_rightanswerclosed', 'id_overallfeedbackclosed'
+     const reviewToUncheck = [
+          'id_correctnessduring', 'id_specificfeedbackduring', 'id_generalfeedbackduring', 'id_rightanswerduring',
+          'id_correctnessimmediately', 'id_specificfeedbackimmediately', 'id_generalfeedbackimmediately', 'id_rightanswerimmediately', 'id_overallfeedbackimmediately', 
+          'id_correctnessopen', 'id_specificfeedbackopen', 'id_generalfeedbackopen', 'id_rightansweropen', 'id_overallfeedbackopen', 
+          'id_correctnessclosed', 'id_specificfeedbackclosed', 'id_generalfeedbackclosed', 'id_rightanswerclosed', 'id_overallfeedbackclosed'
+     ];
+
+     const reviewToCheck = [
+          'id_maxmarksduring', 'id_marksduring',
+          'id_maxmarksimmediately', 'id_marksimmediately',
+          'id_maxmarksopen', 'id_marksopen',
+          'id_maxmarksclosed', 'id_marksclosed'
      ];
      
-     reviewCheckboxes.forEach(id => {
+     reviewToUncheck.forEach(id => {
           const checkbox = document.getElementById(id);
           if (checkbox && checkbox.checked && !checkbox.disabled) {
+               checkbox.click();
+          }
+     });
+
+     reviewToCheck.forEach(id => {
+          const checkbox = document.getElementById(id);
+          if (checkbox && !checkbox.checked && !checkbox.disabled) {
                checkbox.click();
           }
      });
