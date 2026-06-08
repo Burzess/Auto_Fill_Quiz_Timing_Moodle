@@ -176,7 +176,11 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      }
 
      // --- D: GRADE ---
-     setSelect('id_attempts', '0'); // 0 for Unlimited
+     if (sesiPts === 'remidi') {
+          setSelect('id_attempts', '0'); // 0 for Unlimited (Khusus Remidi)
+     } else {
+          setSelect('id_attempts', '1'); // 1 for regular sessions
+     }
 
      const gradePassInput = document.getElementById('id_gradepass');
      if (gradePassInput) {
@@ -196,13 +200,14 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
           'id_correctnessclosed', 'id_specificfeedbackclosed', 'id_generalfeedbackclosed', 'id_rightanswerclosed', 'id_overallfeedbackclosed'
      ];
 
-     const reviewToCheck = [
+     const reviewMarks = [
           'id_maxmarksduring', 'id_marksduring',
           'id_maxmarksimmediately', 'id_marksimmediately',
           'id_maxmarksopen', 'id_marksopen',
           'id_maxmarksclosed', 'id_marksclosed'
      ];
      
+     // Selalu hilangkan centang untuk opsi lain-lain
      reviewToUncheck.forEach(id => {
           const checkbox = document.getElementById(id);
           if (checkbox && checkbox.checked && !checkbox.disabled) {
@@ -210,12 +215,23 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
           }
      });
 
-     reviewToCheck.forEach(id => {
-          const checkbox = document.getElementById(id);
-          if (checkbox && !checkbox.checked && !checkbox.disabled) {
-               checkbox.click();
-          }
-     });
+     if (sesiPts === 'remidi') {
+          // Khusus remidi: centang nilai dan max nilai
+          reviewMarks.forEach(id => {
+               const checkbox = document.getElementById(id);
+               if (checkbox && !checkbox.checked && !checkbox.disabled) {
+                    checkbox.click();
+               }
+          });
+     } else {
+          // Sesi reguler: hilangkan centang nilai dan max nilai (seperti sebelumnya)
+          reviewMarks.forEach(id => {
+               const checkbox = document.getElementById(id);
+               if (checkbox && checkbox.checked && !checkbox.disabled) {
+                    checkbox.click();
+               }
+          });
+     }
 
      // --- G: AUTO SAVE ---
      const saveButton = document.getElementById('id_submitbutton');
