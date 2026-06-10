@@ -178,15 +178,15 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      // --- D: GRADE ---
      if (sesiPts === 'remidi') {
           setSelect('id_attempts', '0'); // 0 for Unlimited (Khusus Remidi)
+
+          const gradePassInput = document.getElementById('id_gradepass');
+          if (gradePassInput) {
+               gradePassInput.value = '50';
+               gradePassInput.dispatchEvent(new Event('input', { bubbles: true }));
+               gradePassInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
      } else {
           setSelect('id_attempts', '1'); // 1 for regular sessions
-     }
-
-     const gradePassInput = document.getElementById('id_gradepass');
-     if (gradePassInput) {
-          gradePassInput.value = '50';
-          gradePassInput.dispatchEvent(new Event('input', { bubbles: true }));
-          gradePassInput.dispatchEvent(new Event('change', { bubbles: true }));
      }
 
      // --- E: LAYOUT - NEW PAGE ---
