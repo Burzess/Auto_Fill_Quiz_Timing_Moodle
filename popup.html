@@ -30,7 +30,8 @@
 
           /* Style untuk input date dan select */
           select,
-          input[type="date"] {
+          input[type="date"],
+          input[type="datetime-local"] {
                width: 100%;
                padding: 8px;
                margin-top: 5px;
@@ -78,7 +79,7 @@
 <body>
      <h3>Auto Fill Quiz Timing</h3>
 
-     <label for="inputDate">Tanggal Ujian:</label>
+     <label for="inputDate" id="labelDate">Tanggal Ujian:</label>
      <input type="date" id="inputDate">
 
      <label for="sesiPts">Pilih Sesi PTS:</label>
@@ -86,15 +87,33 @@
           <option value="1">Sesi I (07:30 - 09:30)</option>
           <option value="2">Sesi II (09:45 - 11:45)</option>
           <option value="3">Sesi III (12:30 - 14:30)</option>
-          <option value="remidi">Remidi (00:00 - 23:59)</option>
+          <option value="remidi">Remidi</option>
      </select>
 
-     <label for="jamMapel">Pilih Jam Mapel:</label>
+     <label for="jamMapel" id="labelJam">Pilih Jam Mapel:</label>
      <select id="jamMapel">
           <option value="1">Jam 1 (60 mnt)</option>
           <option value="2">Jam 2 (60 mnt)</option>
           <option value="single">Mapel Tunggal (60 mnt)</option>
      </select>
+
+     <div id="remidiContainer" style="display: none; background: #fff; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; margin-top: 10px;">
+          <div id="remidiDisplayArea">
+               <div style="font-size: 13px; color: #495057; font-weight: 600;">Waktu Remidi Tersimpan:</div>
+               <div id="remidiDisplay" style="font-size: 13px; margin: 5px 0;">Belum diatur</div>
+               <button id="btnRubahRemidi" style="background-color: #6c757d; padding: 6px; margin-top: 5px;">Rubah Setup</button>
+          </div>
+          <div id="remidiSetupArea" style="display: none;">
+               <label for="remidiStart" style="margin-top: 0;">Mulai Remidi:</label>
+               <input type="datetime-local" id="remidiStart">
+               <label for="remidiEnd">Selesai Remidi:</label>
+               <input type="datetime-local" id="remidiEnd">
+               <div style="display: flex; gap: 5px;">
+                    <button id="btnSimpanRemidi" style="background-color: #28a745; padding: 6px; flex: 1;">Simpan</button>
+                    <button id="btnBatalRemidi" style="background-color: #dc3545; padding: 6px; flex: 1; display: none;">Batal</button>
+               </div>
+          </div>
+     </div>
 
      <div class="note" id="infoPanel">
           <strong>Estimasi Jadwal (termasuk buffer 15m):</strong>

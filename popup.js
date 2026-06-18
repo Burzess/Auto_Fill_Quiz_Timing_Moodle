@@ -5,6 +5,69 @@ document.addEventListener('DOMContentLoaded', function () {
      const infoText = document.getElementById('infoText');
      const btnFill = document.getElementById('btnFill');
 
+     const remidiContainer = document.getElementById('remidiContainer');
+     const remidiDisplayArea = document.getElementById('remidiDisplayArea');
+     const remidiSetupArea = document.getElementById('remidiSetupArea');
+     const remidiDisplay = document.getElementById('remidiDisplay');
+     const btnRubahRemidi = document.getElementById('btnRubahRemidi');
+     const btnSimpanRemidi = document.getElementById('btnSimpanRemidi');
+     const btnBatalRemidi = document.getElementById('btnBatalRemidi');
+     const remidiStart = document.getElementById('remidiStart');
+     const remidiEnd = document.getElementById('remidiEnd');
+
+     const labelDate = document.getElementById('labelDate');
+     const labelJam = document.getElementById('labelJam');
+
+     let remidiConfig = null;
+
+     chrome.storage.local.get(['remidiConfig'], function(result) {
+          if (result.remidiConfig) {
+               remidiConfig = result.remidiConfig;
+               updateRemidiDisplay();
+          }
+     });
+
+     function updateRemidiDisplay() {
+          if (remidiConfig) {
+               const startD = new Date(remidiConfig.start);
+               const endD = new Date(remidiConfig.end);
+               remidiDisplay.innerHTML = `Mulai: ${startD.toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'})}<br>Selesai: ${endD.toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'})}`;
+               remidiStart.value = remidiConfig.start;
+               remidiEnd.value = remidiConfig.end;
+               btnBatalRemidi.style.display = 'inline-block';
+          } else {
+               remidiDisplay.innerHTML = 'Belum diatur';
+               btnBatalRemidi.style.display = 'none';
+          }
+     }
+
+     btnRubahRemidi.addEventListener('click', () => {
+          remidiDisplayArea.style.display = 'none';
+          remidiSetupArea.style.display = 'block';
+     });
+
+     btnBatalRemidi.addEventListener('click', () => {
+          remidiDisplayArea.style.display = 'block';
+          remidiSetupArea.style.display = 'none';
+     });
+
+     btnSimpanRemidi.addEventListener('click', () => {
+          if (!remidiStart.value || !remidiEnd.value) {
+               alert("Mohon isi waktu mulai dan selesai remidi!");
+               return;
+          }
+          remidiConfig = {
+               start: remidiStart.value,
+               end: remidiEnd.value
+          };
+          chrome.storage.local.set({ remidiConfig: remidiConfig }, () => {
+               updateRemidiDisplay();
+               remidiDisplayArea.style.display = 'block';
+               remidiSetupArea.style.display = 'none';
+               updateInfo();
+          });
+     });
+
      // Set default tanggal ke hari ini
      dateInput.valueAsDate = new Date();
 
@@ -15,10 +78,28 @@ document.addEventListener('DOMContentLoaded', function () {
 
           let startStr = "", endStr = "", limitStr = "60"; // Default limit selalu 60 menit
 
-          jamSelect.disabled = (sesiPts === 'remidi');
+          const isRemidi = (sesiPts === 'remidi');
+          
+          labelDate.style.display = isRemidi ? 'none' : 'block';
+          dateInput.style.display = isRemidi ? 'none' : 'block';
+          labelJam.style.display = isRemidi ? 'none' : 'block';
+          jamSelect.style.display = isRemidi ? 'none' : 'block';
+          remidiContainer.style.display = isRemidi ? 'block' : 'none';
 
-          if (sesiPts === 'remidi') {
-               startStr = "00.00"; endStr = "23.59";
+          if (isRemidi) {
+               if (remidiConfig) {
+                    remidiDisplayArea.style.display = 'block';
+                    remidiSetupArea.style.display = 'none';
+                    const s = new Date(remidiConfig.start);
+                    const e = new Date(remidiConfig.end);
+                    startStr = s.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'}).replace('.', ':');
+                    endStr = e.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'}).replace('.', ':');
+               } else {
+                    remidiDisplayArea.style.display = 'none';
+                    remidiSetupArea.style.display = 'block';
+                    startStr = "-";
+                    endStr = "-";
+               }
           } else if (sesiPts === '1') {
                // === SESI 1 ===
                if (jamMapel === 'single') {
@@ -61,8 +142,13 @@ document.addEventListener('DOMContentLoaded', function () {
           const jamMapel = jamSelect.value;
           const tanggal = dateInput.value;
 
-          if (!tanggal) {
+          if (sesiPts !== 'remidi' && !tanggal) {
                alert("Mohon isi tanggal ujian terlebih dahulu!");
+               return;
+          }
+
+          if (sesiPts === 'remidi' && !remidiConfig) {
+               alert("Mohon simpan setup remidi terlebih dahulu!");
                return;
           }
 
@@ -71,25 +157,32 @@ document.addEventListener('DOMContentLoaded', function () {
           chrome.scripting.executeScript({
                target: { tabId: tab.id },
                func: fillMoodleForm,
-               args: [sesiPts, jamMapel, tanggal]
+               args: [sesiPts, jamMapel, tanggal, remidiConfig]
           });
      });
 });
 
 // --- FUNGSI INJECTED ---
-function fillMoodleForm(sesiPts, jamMapel, dateString) {
-     const [yearStr, monthStr, dayStr] = dateString.split('-');
-     const yearVal = parseInt(yearStr);
-     const monthVal = parseInt(monthStr);
-     const dayVal = parseInt(dayStr);
+function fillMoodleForm(sesiPts, jamMapel, dateString, remidiConfig) {
+     let yearVal, monthVal, dayVal;
+     if (dateString) {
+          const [yearStr, monthStr, dayStr] = dateString.split('-');
+          yearVal = parseInt(yearStr);
+          monthVal = parseInt(monthStr);
+          dayVal = parseInt(dayStr);
+     }
 
      // 1. Definisikan Waktu (Jam Mulai, Blok Waktu Jadwal, & Waktu Pengerjaan)
      let startHour, startMinute, blockMinutes;
      const limitMinutes = 60; // WAKTU PENGERJAAN SELALU 1 JAM (60 MENIT)
      let BUFFER_MINUTES = 15;
 
+     let customStart, customEnd;
+
      if (sesiPts === 'remidi') {
-          startHour = 0; startMinute = 0; blockMinutes = 1439; BUFFER_MINUTES = 0;
+          customStart = new Date(remidiConfig.start);
+          customEnd = new Date(remidiConfig.end);
+          BUFFER_MINUTES = 0;
      } else if (sesiPts === '1') {
           if (jamMapel === 'single') {
                startHour = 7; startMinute = 30; blockMinutes = 120;
@@ -135,31 +228,49 @@ function fillMoodleForm(sesiPts, jamMapel, dateString) {
      // 3. Eksekusi Pengisian Form
 
      // --- PRE-FILL: NAME ---
-     const nameInput = document.getElementById('id_name');
-     if (nameInput) {
-          nameInput.value = "Soal Quiz";
-          nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-          nameInput.dispatchEvent(new Event('change', { bubbles: true }));
+     if (sesiPts !== 'remidi') {
+          const nameInput = document.getElementById('id_name');
+          if (nameInput) {
+               nameInput.value = "Soal Quiz";
+               nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+               nameInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
      }
 
      // --- A: TIME OPEN ---
      checkEnable('id_timeopen_enabled');
-     setSelect('id_timeopen_day', dayVal);
-     setSelect('id_timeopen_month', monthVal);
-     setSelect('id_timeopen_year', yearVal);
-     setSelect('id_timeopen_hour', startHour);
-     setSelect('id_timeopen_minute', startMinute);
+     if (sesiPts === 'remidi') {
+          setSelect('id_timeopen_day', customStart.getDate());
+          setSelect('id_timeopen_month', customStart.getMonth() + 1);
+          setSelect('id_timeopen_year', customStart.getFullYear());
+          setSelect('id_timeopen_hour', customStart.getHours());
+          setSelect('id_timeopen_minute', customStart.getMinutes());
+     } else {
+          setSelect('id_timeopen_day', dayVal);
+          setSelect('id_timeopen_month', monthVal);
+          setSelect('id_timeopen_year', yearVal);
+          setSelect('id_timeopen_hour', startHour);
+          setSelect('id_timeopen_minute', startMinute);
+     }
 
      // --- B: TIME CLOSE (Menggunakan blok jadwal + buffer) ---
-     let closeTime = new Date(yearVal, monthVal - 1, dayVal, startHour, startMinute);
-     closeTime.setMinutes(closeTime.getMinutes() + blockMinutes + BUFFER_MINUTES);
-
      checkEnable('id_timeclose_enabled');
-     setSelect('id_timeclose_day', closeTime.getDate());
-     setSelect('id_timeclose_month', closeTime.getMonth() + 1);
-     setSelect('id_timeclose_year', closeTime.getFullYear());
-     setSelect('id_timeclose_hour', closeTime.getHours());
-     setSelect('id_timeclose_minute', closeTime.getMinutes());
+     if (sesiPts === 'remidi') {
+          setSelect('id_timeclose_day', customEnd.getDate());
+          setSelect('id_timeclose_month', customEnd.getMonth() + 1);
+          setSelect('id_timeclose_year', customEnd.getFullYear());
+          setSelect('id_timeclose_hour', customEnd.getHours());
+          setSelect('id_timeclose_minute', customEnd.getMinutes());
+     } else {
+          let closeTime = new Date(yearVal, monthVal - 1, dayVal, startHour, startMinute);
+          closeTime.setMinutes(closeTime.getMinutes() + blockMinutes + BUFFER_MINUTES);
+
+          setSelect('id_timeclose_day', closeTime.getDate());
+          setSelect('id_timeclose_month', closeTime.getMonth() + 1);
+          setSelect('id_timeclose_year', closeTime.getFullYear());
+          setSelect('id_timeclose_hour', closeTime.getHours());
+          setSelect('id_timeclose_minute', closeTime.getMinutes());
+     }
 
      // --- C: TIME LIMIT (Menggunakan batas pengerjaan murni 60 menit) ---
      checkEnable('id_timelimit_enabled');
